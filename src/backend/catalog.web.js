@@ -1,7 +1,9 @@
 // Live catalogue for the custom design (Wix Stores, Catalog V3).
 // Read-only: these methods never create, change or delete products.
 import { Permissions, webMethod } from 'wix-web-module';
-import { productsV3 } from 'wix-stores.v3';
+// Wix JavaScript SDK package (installed with `wix install @wix/stores`); the built-in
+// 'wix-stores.v3' Velo module on this site lacks queryProducts/searchProducts.
+import { productsV3 } from '@wix/stores';
 
 export const CYO_SLUG = 'create-your-own-chocolate-bouquet-just-the-way-you-want-it';
 
@@ -41,9 +43,8 @@ function slim(p) {
   };
 }
 
-// Velo's wix-stores.v3 build on this site has searchProducts but not queryProducts.
 async function allProducts() {
-  if (typeof productsV3.searchProducts === 'function') {
+  if (typeof productsV3.queryProducts !== 'function' && typeof productsV3.searchProducts === 'function') {
     const items = [];
     let cursor;
     for (let i = 0; i < 20; i++) {
