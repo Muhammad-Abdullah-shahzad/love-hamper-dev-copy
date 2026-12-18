@@ -41,16 +41,39 @@ function slim(p) {
   };
 }
 
-export const getCatalog = webMethod(Permissions.Anyone, async () => {
-  const out = [];
+// Velo's wix-stores.v3 build on this site has searchProducts but not queryProducts.
+async function allProducts() {
+  if (typeof productsV3.searchProducts === 'function') {
+    const items = [];
+    let cursor;
+    for (let i = 0; i < 20; i++) {
+      const res = await productsV3.searchProducts({
+        search: { cursorPaging: cursor ? { limit: 100, cursor } : { limit: 100 } },
+        fields: ['URL'],
+      });
+      items.push(...(res.products || []));
+      cursor = res.pagingMetadata && res.pagingMetadata.cursors && res.pagingMetadata.cursors.next;
+      if (!cursor) break;
+    }
+    return items;
+  }
+  const items = [];
   let res = await productsV3.queryProducts({ fields: ['URL'] }).limit(100).find();
   for (;;) {
-    res.items.filter((p) => p.visible !== false).forEach((p) => out.push(slim(p)));
+    items.push(...res.items);
     if (!res.hasNext()) break;
     res = await res.next();
   }
-  return out;
+  return items;
+}
+
+export const getCatalog = webMethod(Permissions.Anyone, async () => {
+  const items = await allProducts();
+  return items.filter((p) => p.visible !== false).map(slim);
 });
+
+// Lists what this site's Velo stores module actually offers (for debugging in the console).
+export const catalogApiInfo = webMethod(Permissions.Anyone, async () => Object.keys(productsV3 || {}));
 
 // Everything the basket and the builder need for one product.
 export const getProductForCart = webMethod(Permissions.Anyone, async (productId) => {
